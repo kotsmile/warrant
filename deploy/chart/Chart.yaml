@@ -1,0 +1,6 @@
+apiVersion: v2
+name: warrant
+description: Access requests, approved by policy, applied as a git commit
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

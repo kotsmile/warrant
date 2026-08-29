@@ -1,0 +1,114 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: warrant
+  labels: { app: warrant }
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels: { app: warrant }
+  template:
+    metadata:
+      labels: { app: warrant }
+      annotations:
+        # A config change is a restart. Without this the ConfigMap is updated
+        # and the running pod keeps the file it started with.
+        checksum/config: {{ toYaml .Values.config | sha256sum }}
+    spec:
+      initContainers:
+        # Migrations run from the same image as the service, before it starts,
+        # so the schema is never behind the code reading it. `warrant migrate`
+        # is idempotent (goose), so a restart loop costs nothing.
+        - name: migrate
+          image: "{{ .Values.backend.image }}:{{ .Values.backend.tag }}"
+          imagePullPolicy: {{ .Values.backend.pullPolicy }}
+          args: ["migrate", "--config", "/etc/warrant/config.yml"]
+          envFrom:
+            - secretRef:
+                name: {{ .Values.existingSecret }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/warrant
+              readOnly: true
+      containers:
+        - name: warrant
+          image: "{{ .Values.backend.image }}:{{ .Values.backend.tag }}"
+          imagePullPolicy: {{ .Values.backend.pullPolicy }}
+          args: ["serve", "--config", "/etc/warrant/config.yml"]
+          # The Secret is what the config's ${VAR} placeholders resolve from.
+          # The application itself reads no environment variable of its own.
+          envFrom:
+            - secretRef:
+                name: {{ .Values.existingSecret }}
+          # The local admin password is the one value that is NOT in that
+          # Secret. It is the door that still opens on the day Keycloak is what
+          # is broken — which for warrant is the sharpest case of all, since
+          # warrant is what you fix the realm with — so it lives in a Secret of
+          # its own:
+          #
+          #   kubectl create secret generic warrant-admin \
+          #     --from-literal=password='…'
+          #
+          # optional, because an absent Secret must mean "admin sign-in is
+          # off", not a service that will not start. The config reads it as
+          # ${ADMIN_PASSWORD:-} for the same reason.
+          env:
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: warrant-admin
+                  key: password
+                  optional: true
+          volumeMounts:
+            - name: config
+              mountPath: /etc/warrant
+              readOnly: true
+            # The clone of the managed repository (config `git.clone_dir`). An
+            # emptyDir, not a PVC: the clone is disposable and a restart
+            # re-fetching it is cheaper than a volume nobody backs up.
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: config
+          configMap:
+            name: warrant-config
+        - name: data
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: warrant-ui
+  labels: { app: warrant-ui }
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels: { app: warrant-ui }
+  template:
+    metadata:
+      labels: { app: warrant-ui }
+    spec:
+      containers:
+        # nginx serves the SPA and reverse-proxies /api and /auth to the
+        # backend Service. The upstream is fully qualified on purpose — see the
+        # nginx template for why a bare name breaks per-request resolution.
+        - name: ui
+          image: "{{ .Values.ui.image }}:{{ .Values.ui.tag }}"
+          imagePullPolicy: {{ .Values.ui.pullPolicy }}
+          env:
+            - name: WARRANT_UPSTREAM
+              value: "warrant.{{ .Release.Namespace }}.svc.cluster.local:8080"
+          ports:
+            - containerPort: 80
+          resources:
+            {{- toYaml .Values.uiResources | nindent 12 }}

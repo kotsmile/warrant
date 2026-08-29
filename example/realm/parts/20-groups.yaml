@@ -1,0 +1,70 @@
+groups:
+  - name: acme
+    realmRoles:
+      - billing:system:read
+      - ci:system:read
+      - grafana:system:read
+      - warrant:system:read
+      - warrant:user:write
+      - wiki:system:read
+    subGroups:
+      - name: role-admin
+        realmRoles:
+          - argocd:system:read
+          - argocd:system:write
+          - billing:system:manage
+          - chat:system:manage
+          - grafana:system:manage
+          - org:system:admin
+          - org:system:user.create
+          - org:system:user.delete
+          - wiki:system:manage
+        clientRoles:
+          realm-management:
+            - realm-admin
+      - name: hr
+        subGroups:
+          - name: role-admin
+            realmRoles:
+              - org:system:user.create
+              - org:system:user.delete
+      - name: web
+        realmRoles:
+          - argocd:project.web:read
+          - wiki:group.web:guest
+        subGroups:
+          - name: role-developer
+            realmRoles:
+              - argocd:project.web:write
+              - ci:system:write
+              - wiki:group.web:read
+              - wiki:group.web:write
+              - wiki:user:write
+          - name: role-keeper
+            realmRoles:
+              - wiki:group.web:read
+      - name: ops
+        realmRoles:
+          - wiki:group.ops:guest
+        subGroups:
+          - name: role-admin
+            realmRoles:
+              - argocd:system:read
+              - argocd:system:write
+              - billing:system:manage
+              - grafana:system:manage
+              - org:group.devtools:admin
+              - org:group.ops:admin
+          - name: role-developer
+            realmRoles:
+              - argocd:project.devtools:read
+              - argocd:project.devtools:write
+              - argocd:project.mobile:read
+              - argocd:project.mobile:write
+              - ci:system:write
+              - wiki:group.ops:read
+              - wiki:group.ops:write
+              - wiki:user:write
+          - name: devtools
+            realmRoles:
+              - argocd:project.devtools:read

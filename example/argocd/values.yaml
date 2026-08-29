@@ -1,0 +1,28 @@
+# ArgoCD chart values — the slice warrant cares about is configs.rbac's
+# policy.csv literal block: an approved `argocd:*` grant appends its `p,`/`g,`
+# lines there (marked "# granted through warrant"), and a revoke removes the
+# `g,` binding while leaving the role definition for whoever else carries it.
+configs:
+  rbac:
+    policy.default: ''
+    policy.csv: |
+      # read-only on everything
+      g, argocd:system:read, role:readonly
+
+      # write — sync, restart, override, update; not delete/create or admin
+      p, role:argocd-write, applications, sync, */*, allow
+      p, role:argocd-write, applications, action/*, */*, allow
+      p, role:argocd-write, applications, override, */*, allow
+      p, role:argocd-write, applications, update, */*, allow
+      g, argocd:system:write, role:argocd-write
+
+      # per-project read/write, scoped to the project's own apps
+      p, role:web-read, applications, get, web/*, allow
+      p, role:web-read, logs, get, web/*, allow
+      p, role:web-read, projects, get, web, allow
+      g, argocd:project.web:read, role:web-read
+      p, role:web-write, applications, sync, web/*, allow
+      p, role:web-write, applications, action/*, web/*, allow
+      p, role:web-write, applications, override, web/*, allow
+      p, role:web-write, applications, update, web/*, allow
+      g, argocd:project.web:write, role:web-write

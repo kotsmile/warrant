@@ -1,0 +1,52 @@
+# warrant-ui nginx: serve the SPA and reverse-proxy the API to the warrant
+# backend. Whatever terminates TLS in front of this forwards the real scheme in
+# X-Forwarded-Proto (the backend needs it for the OIDC redirect_uri) — pass it
+# and Host through unchanged.
+#
+# A .template, not a .conf, because of the resolver below: the nginx image's
+# entrypoint exports $NGINX_LOCAL_RESOLVERS from /etc/resolv.conf and envsubsts
+# files in /etc/nginx/templates into conf.d. Only real environment variables are
+# substituted, so $host and friends survive untouched. $WARRANT_UPSTREAM is the
+# other one — where the backend is, defaulted in the Dockerfile.
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # The upstream is resolved per request, not at startup, and that is the whole
+    # point of these two lines. A literal `proxy_pass http://warrant:8080` makes
+    # nginx resolve the name while parsing its config — so wherever the backend
+    # is not up yet, nginx exits with "host not found in upstream" and the
+    # frontend CANNOT START. A frontend whose API is missing should serve the app
+    # and answer 502 on /api, not refuse to boot.
+    #
+    # In Kubernetes the name has to be FULLY QUALIFIED, and that is not
+    # decoration. `resolver` is nginx's own DNS client: it queries the nameserver
+    # with the name as written and does NOT apply the `search` list from
+    # /etc/resolv.conf the way libc does. So a bare `warrant` — which the startup
+    # parser would resolve just fine, because that path goes through libc —
+    # becomes an NXDOMAIN the moment resolution moves per request, and every
+    # proxied location answers 502 while the SPA itself keeps serving 200. Set
+    # WARRANT_UPSTREAM to warrant.<namespace>.svc.cluster.local:8080 there.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+    set $warrant http://${WARRANT_UPSTREAM};
+
+    location = /healthz { proxy_pass $warrant; }
+
+    location /api/ {
+        proxy_pass $warrant;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location /auth/ {
+        proxy_pass $warrant;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location / { try_files $uri $uri/ /index.html; }
+}

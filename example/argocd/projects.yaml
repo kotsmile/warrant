@@ -1,0 +1,69 @@
+# AppProjects — the RBAC boundary of policy.csv (argocd:project.<name>:<access>
+# realm roles). warrant READS this manifest and never writes it: the project
+# picker is the set declared here, and a role naming an undeclared project is
+# refused when the request is filed.
+#
+# The `warrant/owner` annotation names the Keycloak group a project belongs to,
+# and it is what routes an approval: a request for argocd:project.<name> is
+# decided by that group's admin (or anybody administering a group above it).
+# DECLARED rather than inferred from the name — a project and a group sharing a
+# name is a coincidence, not an authorisation decision.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: web
+  namespace: argocd
+  annotations:
+    warrant/owner: /acme/web
+spec:
+  description: The web product — site, api, storefront
+  sourceRepos:
+    - https://github.com/acme/deploy.git
+  destinations:
+    - namespace: web
+      server: https://kubernetes.default.svc
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: devtools
+  namespace: argocd
+  annotations:
+    warrant/owner: /acme/ops/devtools
+spec:
+  description: Internal tools — the consoles the platform team runs
+  sourceRepos:
+    - https://github.com/acme/deploy.git
+  destinations:
+    - namespace: devtools
+      server: https://kubernetes.default.svc
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: mobile
+  namespace: argocd
+  annotations:
+    warrant/owner: /acme/web
+spec:
+  description: Mobile apps — builds and release channels
+  sourceRepos:
+    - https://github.com/acme/deploy.git
+  destinations:
+    - namespace: mobile
+      server: https://kubernetes.default.svc
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: ops
+  namespace: argocd
+  annotations:
+    warrant/owner: /acme/ops
+spec:
+  description: Platform infrastructure — cluster add-ons and internal services
+  sourceRepos:
+    - https://github.com/acme/deploy.git
+  destinations:
+    - namespace: ops
+      server: https://kubernetes.default.svc

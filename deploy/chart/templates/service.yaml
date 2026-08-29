@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: warrant
+  labels: { app: warrant }
+spec:
+  # Not public: the SPA's nginx is what reaches this, and everything it serves
+  # sits behind the OIDC gate anyway.
+  selector: { app: warrant }
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: warrant-ui
+  labels: { app: warrant-ui }
+spec:
+  selector: { app: warrant-ui }
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+{{- if .Values.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: warrant
+  labels: { app: warrant-ui }
+  annotations:
+    {{- toYaml .Values.ingress.annotations | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  {{- if .Values.ingress.tls.enabled }}
+  tls:
+    - hosts: [{{ .Values.ingress.host | quote }}]
+      secretName: {{ .Values.ingress.tls.secretName }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          # One backend: nginx serves the SPA and proxies /api and /auth itself,
+          # so the ingress never has to know warrant has two halves — and the
+          # browser talks to one origin, which is what keeps the session cookie
+          # behaving the same in dev and in the cluster.
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: warrant-ui
+                port: { number: 80 }
+{{- end }}

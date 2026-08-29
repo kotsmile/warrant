@@ -1,0 +1,33 @@
+<!-- App tile, not a bare mark: 64x64 with the same rounded square (rx 14) and the
+     same white knockout as every other devtools icon (wiki.svg, ci.svg,
+     billing.svg), so they sit in a dock as siblings. Only the gradient and the
+     mark are decided per app. This is the same drawing as WarrantMark in
+     @devtools/components (ui/marks.tsx) — change one, change both.
+
+     The mark is the warrant: a person, head and shoulders. A tool about who may
+     pass is drawn as the one who decides it, not as a key or a shield —
+     wiki's padlock already owns that half of the vocabulary.
+
+     Two shapes and a gap. The shoulders span 40 of 64, which is what gives the
+     mark its width, and the 5px of gradient between them and the head is what
+     keeps the pair from fusing into one blob in a browser tab.
+
+     Crimson, deliberately far from wiki's amber, argocd's green and billing's
+     cyan: at tab size the gradient is the only thing telling the tiles apart. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"
+     fill="none" role="img" aria-label="warrant">
+  <title>warrant</title>
+  <defs>
+    <linearGradient id="warrant-tile" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FB7185"/>
+      <stop offset="0.55" stop-color="#E11D48"/>
+      <stop offset="1" stop-color="#881337"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="64" height="64" rx="14" fill="url(#warrant-tile)"/>
+
+  <!-- The head, and the shoulders at lower opacity so it still reads first. -->
+  <circle cx="32" cy="23.5" r="9.5" fill="#fff" fill-opacity="0.95"/>
+  <path d="M12 54 v-3 a20 13 0 0 1 40 0 v3 Z" fill="#fff" fill-opacity="0.82"/>
+</svg>

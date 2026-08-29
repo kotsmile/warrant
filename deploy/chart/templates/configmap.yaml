@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: warrant-config
+  labels: { app: warrant }
+data:
+  # The whole `config:` block, verbatim. It is a ConfigMap and not a Secret
+  # because it holds no credential: every one of them is a ${VAR} the process
+  # resolves from the Secret at boot.
+  config.yml: |
+    {{- toYaml .Values.config | nindent 4 }}

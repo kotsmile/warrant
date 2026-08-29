@@ -1,0 +1,40 @@
+roles:
+  argocd:project.devtools:read: ArgoCD read-only, apps of the devtools project
+  argocd:project.devtools:write: ArgoCD sync/action/override/update, apps of the devtools project
+  argocd:project.mobile:read: ArgoCD read-only, apps of the mobile project
+  argocd:project.mobile:write: ArgoCD sync/action/override/update, apps of the mobile project
+  argocd:project.web:read: ArgoCD read-only, apps of the web project
+  argocd:project.web:write: ArgoCD sync/action/override/update, apps of the web project
+  argocd:system:admin: ArgoCD — decide who holds an argocd role; opens nothing in ArgoCD itself
+  argocd:system:read: ArgoCD read-only, every app in every project
+  argocd:system:write: ArgoCD sync/action/override/update, every app in every project
+  billing:system:admin: Billing — decide who holds a billing role; opens nothing itself
+  billing:system:manage: Billing full access — every invoice and every plan
+  billing:system:read: Billing read — the invoices and the plans
+  chat:system:admin: Chat — decide who holds a chat role; sends nothing itself
+  chat:system:manage: Chat full access — every channel and every campaign
+  ci:system:read: CI — read the release pipelines, their runs and logs
+  ci:system:write: CI — run release pipelines and answer their approve gates
+  grafana:system:admin: Grafana — decide who holds a grafana role; opens nothing in Grafana itself
+  grafana:system:manage: Grafana org Admin (manage users, datasources, dashboards)
+  grafana:system:read: Grafana Viewer — read the dashboards
+  org:group.devtools:admin: Org — approve requests scoped to the devtools group, and joins into and leaves from it
+  org:group.ops:admin: Org — approve requests scoped to the ops group, and joins into and leaves from it
+  org:group.web:admin: Org — approve requests scoped to the web group, and joins into and leaves from it
+  org:system:admin: The organization — approve any request, including the ones that reshape the group tree
+  org:system:user.create: Org — approve creating an account (onboarding); nothing else
+  org:system:user.delete: Org — approve disabling an account (offboarding); nothing else
+  warrant:system:admin: Warrant — decide who holds a warrant:* role; the admin of warrant the application, not of the platform
+  warrant:system:read: Warrant — read the groups, roles and requests
+  warrant:user:write: Warrant — file a request about anything or anybody; filing it decides nothing
+  wiki:group.ops:guest: Wiki — see that a page delegated to /acme/ops exists; reading it is refused
+  wiki:group.ops:read: Wiki — read the pages delegated to /acme/ops or a group inside it
+  wiki:group.ops:write: Wiki — edit the pages delegated to /acme/ops or a group inside it
+  wiki:group.web:guest: Wiki — see that a page delegated to /acme/web exists; reading it is refused
+  wiki:group.web:read: Wiki — read the pages delegated to /acme/web or a group inside it
+  wiki:group.web:write: Wiki — edit the pages delegated to /acme/web or a group inside it
+  wiki:system:admin: Wiki — decide who holds a wiki role; opens no page itself
+  wiki:system:guest: Wiki — see that a page exists anywhere in the tree; reading it is refused
+  wiki:system:manage: Wiki full access — every page in every space
+  wiki:system:read: Wiki — read the public spaces
+  wiki:user:write: Wiki — create pages of your own and edit what is yours

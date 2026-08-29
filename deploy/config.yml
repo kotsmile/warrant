@@ -1,0 +1,60 @@
+# The config docker-compose.yml mounts — a deployment's shape, with the two
+# things a deployment must not carry literally left as placeholders.
+#
+# Substitution happens on the RAW FILE before the YAML is parsed, and an unset
+# placeholder is a startup ERROR rather than an empty string: a service that
+# booted with half a credential is a service that fails at the first push
+# instead of at boot.
+
+server:
+  address: :8080
+
+postgres:
+  addr: ${PG_ADDR}
+  name: warrant
+  user: warrant
+  password: warrant
+  max_conn: 10
+  sslmode: disable
+
+realm:
+  dir: realm
+  root_group: /acme
+  mail_domain: acme.test
+
+argocd:
+  enabled: true
+  values: argocd/values.yaml
+  projects: argocd/projects.yaml
+
+# No issuer: this stack has no identity provider, so authentication is off and
+# the service acts as dev_user holding dev_roles in dev_groups. Every
+# authorisation decision is still made — what is missing is only the redirect.
+#
+# Point `issuer` at a Keycloak realm and fill in the client to turn the real
+# door on; nothing else here changes.
+oidc:
+  dev_user: alice
+  dev_roles: [org:system:admin, warrant:system:read, warrant:user:write]
+  dev_groups: [/acme/role-admin]
+
+# The managed repository. Here it is a bare repo on a shared volume, seeded from
+# example/ — a real remote warrant clones and pushes to, so an approval produces
+# an actual commit with its audit trailers.
+#
+# A deployment points this at its own repository instead: drop `url`, set host
+# and project, and put the bot's token in `password` (it arrives as an
+# environment variable, never in the file).
+git:
+  url: file:///srv/git/managed.git
+  branch: main
+  clone_dir: /data/repo
+  author: bot-warrant
+  email: bot-warrant@acme.test
+  attempts: 3
+
+verify:
+  interval: 30s
+
+approval:
+  policy: ""

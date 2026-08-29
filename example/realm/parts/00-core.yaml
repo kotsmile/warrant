@@ -1,0 +1,49 @@
+# 00-core — the hand-owned part of the realm.
+#
+# This file is the one warrant never writes. Everything in it is a decision a
+# person made: the realm's own settings, the clients, the identity providers.
+# warrant merges it from source byte for byte, so comments and blank lines here
+# survive forever.
+#
+# The three parts beside it (10-roles, 20-groups, 30-users) are the opposite: a
+# bot rewrites them on every approval, so nothing hand-written survives there.
+# The "why" for a role goes in its `description`, which travels into Keycloak.
+#
+# The four parts are merged, in file-name order, into realm.json — the only
+# file keycloak-config-cli reads. Regenerate it after any edit here:
+#
+#   go run github.com/kotsmile/warrant/cmd/realmbuild -dir <this directory>
+
+# The realm's name is what every issuer URL ends in
+# (https://keycloak.acme.test/realms/acme). Renaming it would invalidate every
+# client configuration and every token in flight.
+realm: acme
+displayName: Acme
+enabled: true
+
+# Login and admin events are the only record of who signed in and of what an
+# admin changed in the console rather than through a commit.
+eventsEnabled: true
+eventsExpiration: 2592000
+adminEventsEnabled: true
+adminEventsDetailsEnabled: true
+
+loginWithEmailAllowed: true
+# Self-registration is OFF: an account is created by being listed in
+# 30-users.yaml (through a warrant request), never by a signup form.
+registrationAllowed: false
+verifyEmail: false
+
+# The one client warrant itself needs: its own OIDC client, confidential, with
+# service accounts on — the client-credentials grant is how warrant reads the
+# user/group directory and verifies that an approved change landed.
+clients:
+  - clientId: warrant
+    name: Warrant
+    enabled: true
+    protocol: openid-connect
+    publicClient: false
+    standardFlowEnabled: true
+    serviceAccountsEnabled: true
+    redirectUris:
+      - https://warrant.acme.test/auth/callback

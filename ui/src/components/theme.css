@@ -1,0 +1,111 @@
+/*
+ * devtools design system — semantic tokens shared by every devtools UI (import
+ * via `@import "@devtools/components/theme.css"` after `@import "tailwindcss"`).
+ * The palette is "light blue" (matches the @acme_ci_bot avatar), not the
+ * Web terracotta brand. Components reference these tokens only, never raw
+ * palette scales, so light/dark switch cleanly.
+ *   @theme = LIGHT (light blue on white); .dark = DARK (contrast blue on black).
+ * The active theme is toggled via `.dark` on <html> (see lib/theme.ts).
+ *
+ * @source pins the component library so Tailwind emits classes referenced here
+ * even though the package resolves through node_modules in host apps.
+ */
+@source "./ui";
+
+@theme {
+  --font-family-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /*
+   * The type scale. THREE sizes for the whole system, named after what they
+   * label rather than how big they are, because that is the only way the rule
+   * "the same kind of thing is the same size everywhere" can be checked:
+   * `text-row` is a row, wherever it is drawn.
+   *
+   * It replaces the ad-hoc `text-sm` / `text-xs` / `text-[11px]` / `text-[10px]`
+   * mix the three devtools grew independently — a sidebar row was 14px in one
+   * app and 13 in another, and a version footer was 10px next to an 11px badge
+   * saying the same kind of thing. Tailwind's own `text-sm`/`text-xs` stay
+   * available for prose; anything that is part of the panel chrome uses these.
+   */
+  --text-row: 0.8125rem; /* 13px — nav/list rows, panel buttons, inputs */
+  --text-row--line-height: 1.125rem;
+  --text-meta: 0.6875rem; /* 11px — panel titles, inline qualifiers */
+  --text-meta--line-height: 1rem;
+  --text-caption: 0.625rem; /* 10px — chips, group headings, version footers */
+  --text-caption--line-height: 0.875rem;
+
+  --color-background: #ffffff;
+  --color-foreground: #0d2233;
+  --color-card: #f1f7fb;
+  --color-elevated: #e4eff7;
+  /* The app dock — one step DARKER than the panel it sits in, in both themes,
+     so the column of tiles reads as a layer behind the panel rather than as
+     part of it. */
+  --color-dock: #dbe7f1;
+  --color-muted: #eaf3f9;
+  --color-muted-foreground: #5b7488;
+  --color-border: #d7e5f0;
+  --color-primary: #0284c7;
+  --color-primary-foreground: #ffffff;
+  --color-accent: #0ea5e9;
+  --color-accent-light: #0369a1;
+  --color-ring: #0ea5e9;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-destructive: #dc2626;
+  --color-info: #2563eb;
+  /* Code editors (CodeMirror). Syntax colours are semantic like everything
+     else, so a highlighted script follows light/dark with no remount. */
+  --color-code-keyword: #7c3aed;
+  --color-code-string: #047857;
+  --color-code-number: #b45309;
+  --color-code-comment: #64748b;
+  --color-code-property: #0369a1;
+  --color-code-selection: #bae6fd;
+  --radius-card: 0.875rem;
+  --animate-fade-in-up: fade-in-up 0.35s ease-out both;
+}
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.dark {
+  --color-background: #05080c;
+  --color-foreground: #dbe7f2;
+  --color-card: #0e161f;
+  --color-elevated: #17222f;
+  --color-dock: #070c11;
+  --color-muted: #16212e;
+  --color-muted-foreground: #6d8299;
+  --color-border: #1b2836;
+  --color-primary: #38bdf8;
+  --color-primary-foreground: #05080c;
+  --color-accent: #38bdf8;
+  --color-accent-light: #7dd3fc;
+  --color-ring: #38bdf8;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-destructive: #f87171;
+  --color-info: #60a5fa;
+  --color-code-keyword: #c4b5fd;
+  --color-code-string: #6ee7b7;
+  --color-code-number: #fcd34d;
+  --color-code-comment: #64748b;
+  --color-code-property: #7dd3fc;
+  --color-code-selection: #1e3a5f;
+}
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-family-sans);
+  -webkit-font-smoothing: antialiased;
+}
+* { scrollbar-width: thin; scrollbar-color: var(--color-border) transparent; }

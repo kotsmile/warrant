@@ -1,0 +1,107 @@
+# warrant — local development config.
+#
+# This is the file `warrant serve` reads with no --config flag. It deliberately
+# holds no environment placeholders: configx fails a run whose placeholder has
+# no value, so a config full of them would make `go run ./cmd/warrant`
+# impossible without a shell full of exports. A deployed config is the same
+# document with a placeholder in each credential field — see deploy/config.yml.
+#
+# Substitution happens on the RAW FILE, before the YAML is parsed — so a
+# placeholder written inside a comment is resolved too, and an unset one there
+# fails the boot exactly as it would in a real value. Comments in this file
+# therefore spell such things out in words rather than in syntax.
+#
+#   go run ./cmd/warrant migrate
+#   go run ./cmd/warrant serve
+
+server:
+  address: :8080
+
+postgres:
+  addr: localhost:5432
+  name: warrant
+  user: warrant
+  password: warrant
+  max_conn: 10
+  sslmode: disable
+
+# The realm this deployment manages. `dir` is relative to the managed
+# repository's root; the example tree in example/ is what a local run reads.
+#
+# root_group and mail_domain are the two facts about the organisation that a
+# role or an account cannot be spelled without: every group path hangs off the
+# root, and a new account is created at <nickname>@<mail_domain>. They are
+# served to the SPA in /api/meta, so nothing about your organisation is
+# compiled into either half.
+realm:
+  dir: realm
+  root_group: /acme
+  mail_domain: acme.test
+
+# ArgoCD is off by default. Turn it on where argocd roles should become lines in
+# ArgoCD's own policy.csv and `project.<name>` selectors should be checked
+# against its AppProject manifest; both paths are relative to the managed
+# repository, and the example tree carries a small one.
+argocd:
+  enabled: true
+  values: argocd/values.yaml
+  projects: argocd/projects.yaml
+
+# No issuer: authentication is off and the service acts as dev_user with
+# dev_roles and dev_groups. Every authorisation decision is still made — a
+# local run behaves like production minus the redirect, which is the point of
+# having the pass-through at all rather than a bypass.
+#
+# dev_groups matters as much as dev_roles here. warrant resolves an approval
+# against the team a subject belongs to, so a dev session with no groups
+# exercises none of the group-scoped rules — and the failure looks exactly like
+# a policy that refuses everybody.
+#
+# Set dev_roles to [warrant:system:read, warrant:user:write] to see the console
+# as somebody who may only request things, to
+# [org:group.web:admin, warrant:system:read] to see it as the owner of one
+# part of the tree who decides web's requests and nothing else, or to
+# [wiki:system:manage] alongside [wiki:system:admin] to tell the two halves
+# apart — manage operates wiki, admin decides who holds a wiki role and
+# opens nothing. org:system:admin is every tier at once, which is exactly why
+# it is a poor default for exercising the map.
+#
+# The account lifecycle is its own pair: org:system:user.create and
+# org:system:user.delete decide onboarding and offboarding, and neither is
+# contained in org:system:admin — no access contains another, so a session
+# meaning all three lists all three.
+oidc:
+  dev_user: alice
+  dev_roles: [org:system:admin, warrant:system:read, warrant:user:write]
+  dev_groups: [/acme/role-admin]
+
+# No password: this run READS the model out of the checkout below and refuses to
+# apply an approval — which is what a laptop wants when clone_dir points at a
+# real repository. `clone_dir: example` reads the example tree in this checkout,
+# so every group, role and account screen works with nothing else set up.
+#
+# To exercise the WRITE path, give warrant a repository it may push to: clone
+# one somewhere disposable, set host/project to it and put a credential in
+# `password`. `username` defaults to `oauth2`, which is what GitLab expects
+# alongside a personal or project access token; a deploy token needs its own
+# username here. docker-compose.yml does exactly this against a local bare repo.
+git:
+  host: github.com
+  project: acme/deploy
+  branch: main
+  clone_dir: example
+  author: bot-warrant
+  email: bot-warrant@acme.test
+  attempts: 3
+
+# How often warrant re-asks Keycloak whether an approved change landed. With no
+# issuer above there is nobody to ask, so a local run reports no readiness at
+# all and the SPA renders that panel absent rather than broken.
+verify:
+  interval: 30s
+
+# Empty: the approval map is the copy embedded from policy.yml, which is the
+# same document a deployment mounts at /etc/warrant/policy.yml. Point this at a
+# file to try a rule change without rebuilding.
+approval:
+  policy: ""

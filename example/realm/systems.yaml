@@ -1,0 +1,21 @@
+# The app systems warrant manages — `<name>: <Title>`, in the order a UI lists
+# them. Owned by people; warrant reads it and never writes it, and the merge
+# into realm.json never sees it: "system" is warrant's word, not Keycloak's.
+#
+# A system listed here is one whose services read their roles out of the TOKEN
+# — the grant is complete the moment the realm role exists, so declaring the
+# system is one line in this file and no release of anything. The title is what
+# a generated role description opens with ("Chat — read, the whole system").
+#
+# Two systems are deliberately NOT here, because their names carry code:
+# `org` (the organization — its own accesses and approval semantics) and
+# `argocd` (project/app selectors, and a Provisioner writing policy.csv).
+# A system that needs more than the realm role joins them in warrant's code,
+# not in this file.
+systems:
+  billing: Billing
+  chat: Chat
+  ci: CI
+  grafana: Grafana
+  warrant: Warrant
+  wiki: Wiki

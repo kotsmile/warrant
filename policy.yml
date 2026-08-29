@@ -1,0 +1,112 @@
+# warrant — the approval map.
+#
+# Who may approve which request. It lives HERE, in git, and never in the
+# database: who may approve is itself an access decision, and access decisions
+# in this platform are reviewed commits. A row in a table that somebody with
+# database access can change would make warrant the one system whose own rules
+# are not subject to the process it exists to run.
+#
+# The deployed copy is the `policy:` block of admin/argocd/charts/warrant/values.yaml,
+# mounted at /etc/warrant/policy.yml. This file is what a local run reads, and
+# what the service falls back to when `approval.policy` names nothing — the two
+# are the same document, so a rule cannot be tested locally and be different in
+# the cluster.
+#
+# Entries are ROLE NAMES, and every one of them must exist in the realm: warrant
+# refuses to boot on a policy naming a role that does not parse, because a rule
+# whose approver role nobody can hold is a request nobody can ever approve.
+#
+# Two placeholders are substituted per request:
+#
+#   {group}  — the GROUP SELECTOR the request is about, in its shortest
+#              unambiguous form: a request about /acme/ops/devtools
+#              fills it in as `devtools`, one about /acme/web/role-developer
+#              as `web.developer`, and one about /acme as nothing at all
+#              (`org:group.{group}:admin` becomes `org:group:admin`).
+#   {system} — the SYSTEM of the role being asked for: `wiki` for a request
+#              about wiki:group.web:write. It is what lets one line say
+#              "the admin of whichever system this role belongs to decides it"
+#              instead of seven near-identical rules that drift the day a
+#              system is added.
+#
+# An entry whose placeholder has nothing to fill it is DROPPED, never widened —
+# a `{system}` line on a group.join names no system, and a `{group}` line on a
+# request that is about no group would otherwise resolve to the root and hand
+# every request to every group admin.
+#
+# APPROVERS ARE ADDITIVE, and the three tiers are:
+#
+#   org:system:admin       — the organization. Approves anything, and is the
+#                            only entry on the rules that change the shape of
+#                            the tree every other rule is written against.
+#   {system}:system:admin  — the owner of one application. Whoever administers
+#                            wiki decides who holds a wiki:* role, the way
+#                            warrant:system:admin decides who holds warrant:*.
+#   org:group.{group}:admin — the owner of one part of the tree. Decides the
+#                            roles scoped to that group, the roles of the people
+#                            in it, and who joins or leaves it.
+#
+# There is no separate rule for "the group above it". A group role covers the
+# groups inside it — `org:group.ops:admin` reaches /acme/ops/devtools
+# — so an entry naming the exact group is already satisfied by anybody holding
+# it further up. That is why this file is short: the hierarchy is in the group
+# tree, and warrant resolves it; the policy only has to name the group.
+#
+# Order matters for one thing only: the FIRST entry is the one a queue row shows
+# as "go and ask this person", so the most specific approver is written first.
+#
+# What the file cannot say is the self-approval rule, which the code owns:
+# holding a role that may decide a request lets you decide your own. A policy
+# file that could widen that would be a policy file that could switch it off.
+
+role:
+  # A system-wide role reaches every object of one application at once, so no
+  # group admin can decide it — only that application's own admin, or org.
+  system: ['{system}:system:admin', org:system:admin]
+  # An ArgoCD application grant is written against the app itself and survives
+  # the app moving between projects, so it crosses group boundaries: ArgoCD's
+  # own admin decides it.
+  app: ['{system}:system:admin', org:system:admin]
+  # An ArgoCD project is decided by the group that OWNS it. Which group that is
+  # comes from the project's own manifest — the `warrant.acme.test/owner`
+  # annotation in admin/argocd/charts/argocd/projects.yaml — and never from
+  # matching the project's name against a group's, which is the indirection the
+  # selector rename took out.
+  #
+  # `{group}` is therefore the OWNER's selector here. A project that declares no
+  # owner, or names a group that no longer resolves, drops the templated entry
+  # and leaves the system admin and org — and the request says so, rather than
+  # quietly narrowing.
+  project: ['org:group.{group}:admin', '{system}:system:admin', org:system:admin]
+  # A group's own things: that group's admin — or anybody administering a group
+  # above it, which the role name already says — or the admin of the system the
+  # role belongs to, or org.
+  group: ['org:group.{group}:admin', '{system}:system:admin', org:system:admin]
+  # A user selector (wiki:user:write and its like) is about the subject's
+  # OWN things, so the people who can answer for them are the admins of the
+  # groups they are in — any one of them.
+  user: ['org:group.{group}:admin', '{system}:system:admin', org:system:admin]
+
+# Joining a group is decided by that group's admin, or by anybody administering
+# a group enclosing it: a join into /acme/ops/devtools is answerable by
+# org:group.devtools:admin and by org:group.ops:admin alike.
+group.join: ['org:group.{group}:admin', org:system:admin]
+
+# Leaving is the same decision as joining, and deliberately the same approvers:
+# an admin who may add somebody to their group may take them out of it. Anything
+# stricter would mean access that can be granted faster than it can be removed.
+group.leave: ['org:group.{group}:admin', org:system:admin]
+
+# Creating a group changes the shape of the tree every other rule is written
+# against, including which selectors exist at all.
+group.create: [org:system:admin]
+# Deleting one is refused unless it is already empty — warrant will not let
+# a single approval take a populated group's access away from everybody in it.
+group.delete: [org:system:admin]
+
+# The account lifecycle. Filing is open as ever; deciding is the onboarding
+# role — held by HR (/acme/hr/role-admin) — or org. The two accesses are
+# deliberately separate roles: may-hire and may-fire are different powers, and
+# admin contains neither (no access contains another).
+user.create: [org:system:user.create, org:system:admin]
+user.delete: [org:system:user.delete, org:system:admin]

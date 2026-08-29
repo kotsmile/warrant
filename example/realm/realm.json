@@ -1,0 +1,358 @@
+{
+  "realm": "acme",
+  "displayName": "Acme",
+  "enabled": true,
+  "eventsEnabled": true,
+  "eventsExpiration": 2592000,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+  "loginWithEmailAllowed": true,
+  "registrationAllowed": false,
+  "verifyEmail": false,
+  "clients": [
+    {
+      "clientId": "warrant",
+      "name": "Warrant",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [
+        "https://warrant.acme.test/auth/callback"
+      ]
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "argocd:project.devtools:read",
+        "description": "ArgoCD read-only, apps of the devtools project"
+      },
+      {
+        "name": "argocd:project.devtools:write",
+        "description": "ArgoCD sync/action/override/update, apps of the devtools project"
+      },
+      {
+        "name": "argocd:project.mobile:read",
+        "description": "ArgoCD read-only, apps of the mobile project"
+      },
+      {
+        "name": "argocd:project.mobile:write",
+        "description": "ArgoCD sync/action/override/update, apps of the mobile project"
+      },
+      {
+        "name": "argocd:project.web:read",
+        "description": "ArgoCD read-only, apps of the web project"
+      },
+      {
+        "name": "argocd:project.web:write",
+        "description": "ArgoCD sync/action/override/update, apps of the web project"
+      },
+      {
+        "name": "argocd:system:admin",
+        "description": "ArgoCD — decide who holds an argocd role; opens nothing in ArgoCD itself"
+      },
+      {
+        "name": "argocd:system:read",
+        "description": "ArgoCD read-only, every app in every project"
+      },
+      {
+        "name": "argocd:system:write",
+        "description": "ArgoCD sync/action/override/update, every app in every project"
+      },
+      {
+        "name": "billing:system:admin",
+        "description": "Billing — decide who holds a billing role; opens nothing itself"
+      },
+      {
+        "name": "billing:system:manage",
+        "description": "Billing full access — every invoice and every plan"
+      },
+      {
+        "name": "billing:system:read",
+        "description": "Billing read — the invoices and the plans"
+      },
+      {
+        "name": "chat:system:admin",
+        "description": "Chat — decide who holds a chat role; sends nothing itself"
+      },
+      {
+        "name": "chat:system:manage",
+        "description": "Chat full access — every channel and every campaign"
+      },
+      {
+        "name": "ci:system:read",
+        "description": "CI — read the release pipelines, their runs and logs"
+      },
+      {
+        "name": "ci:system:write",
+        "description": "CI — run release pipelines and answer their approve gates"
+      },
+      {
+        "name": "grafana:system:admin",
+        "description": "Grafana — decide who holds a grafana role; opens nothing in Grafana itself"
+      },
+      {
+        "name": "grafana:system:manage",
+        "description": "Grafana org Admin (manage users, datasources, dashboards)"
+      },
+      {
+        "name": "grafana:system:read",
+        "description": "Grafana Viewer — read the dashboards"
+      },
+      {
+        "name": "org:group.devtools:admin",
+        "description": "Org — approve requests scoped to the devtools group, and joins into and leaves from it"
+      },
+      {
+        "name": "org:group.ops:admin",
+        "description": "Org — approve requests scoped to the ops group, and joins into and leaves from it"
+      },
+      {
+        "name": "org:group.web:admin",
+        "description": "Org — approve requests scoped to the web group, and joins into and leaves from it"
+      },
+      {
+        "name": "org:system:admin",
+        "description": "The organization — approve any request, including the ones that reshape the group tree"
+      },
+      {
+        "name": "org:system:user.create",
+        "description": "Org — approve creating an account (onboarding); nothing else"
+      },
+      {
+        "name": "org:system:user.delete",
+        "description": "Org — approve disabling an account (offboarding); nothing else"
+      },
+      {
+        "name": "warrant:system:admin",
+        "description": "Warrant — decide who holds a warrant:* role; the admin of warrant the application, not of the platform"
+      },
+      {
+        "name": "warrant:system:read",
+        "description": "Warrant — read the groups, roles and requests"
+      },
+      {
+        "name": "warrant:user:write",
+        "description": "Warrant — file a request about anything or anybody; filing it decides nothing"
+      },
+      {
+        "name": "wiki:group.ops:guest",
+        "description": "Wiki — see that a page delegated to /acme/ops exists; reading it is refused"
+      },
+      {
+        "name": "wiki:group.ops:read",
+        "description": "Wiki — read the pages delegated to /acme/ops or a group inside it"
+      },
+      {
+        "name": "wiki:group.ops:write",
+        "description": "Wiki — edit the pages delegated to /acme/ops or a group inside it"
+      },
+      {
+        "name": "wiki:group.web:guest",
+        "description": "Wiki — see that a page delegated to /acme/web exists; reading it is refused"
+      },
+      {
+        "name": "wiki:group.web:read",
+        "description": "Wiki — read the pages delegated to /acme/web or a group inside it"
+      },
+      {
+        "name": "wiki:group.web:write",
+        "description": "Wiki — edit the pages delegated to /acme/web or a group inside it"
+      },
+      {
+        "name": "wiki:system:admin",
+        "description": "Wiki — decide who holds a wiki role; opens no page itself"
+      },
+      {
+        "name": "wiki:system:guest",
+        "description": "Wiki — see that a page exists anywhere in the tree; reading it is refused"
+      },
+      {
+        "name": "wiki:system:manage",
+        "description": "Wiki full access — every page in every space"
+      },
+      {
+        "name": "wiki:system:read",
+        "description": "Wiki — read the public spaces"
+      },
+      {
+        "name": "wiki:user:write",
+        "description": "Wiki — create pages of your own and edit what is yours"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "acme",
+      "realmRoles": [
+        "billing:system:read",
+        "ci:system:read",
+        "grafana:system:read",
+        "warrant:system:read",
+        "warrant:user:write",
+        "wiki:system:read"
+      ],
+      "subGroups": [
+        {
+          "name": "role-admin",
+          "realmRoles": [
+            "argocd:system:read",
+            "argocd:system:write",
+            "billing:system:manage",
+            "chat:system:manage",
+            "grafana:system:manage",
+            "org:system:admin",
+            "org:system:user.create",
+            "org:system:user.delete",
+            "wiki:system:manage"
+          ],
+          "clientRoles": {
+            "realm-management": [
+              "realm-admin"
+            ]
+          }
+        },
+        {
+          "name": "hr",
+          "subGroups": [
+            {
+              "name": "role-admin",
+              "realmRoles": [
+                "org:system:user.create",
+                "org:system:user.delete"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "web",
+          "realmRoles": [
+            "argocd:project.web:read",
+            "wiki:group.web:guest"
+          ],
+          "subGroups": [
+            {
+              "name": "role-developer",
+              "realmRoles": [
+                "argocd:project.web:write",
+                "ci:system:write",
+                "wiki:group.web:read",
+                "wiki:group.web:write",
+                "wiki:user:write"
+              ]
+            },
+            {
+              "name": "role-keeper",
+              "realmRoles": [
+                "wiki:group.web:read"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "ops",
+          "realmRoles": [
+            "wiki:group.ops:guest"
+          ],
+          "subGroups": [
+            {
+              "name": "role-admin",
+              "realmRoles": [
+                "argocd:system:read",
+                "argocd:system:write",
+                "billing:system:manage",
+                "grafana:system:manage",
+                "org:group.devtools:admin",
+                "org:group.ops:admin"
+              ]
+            },
+            {
+              "name": "role-developer",
+              "realmRoles": [
+                "argocd:project.devtools:read",
+                "argocd:project.devtools:write",
+                "argocd:project.mobile:read",
+                "argocd:project.mobile:write",
+                "ci:system:write",
+                "wiki:group.ops:read",
+                "wiki:group.ops:write",
+                "wiki:user:write"
+              ]
+            },
+            {
+              "name": "devtools",
+              "realmRoles": [
+                "argocd:project.devtools:read"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "email": "alice@acme.test",
+      "firstName": "Alice",
+      "lastName": "A",
+      "groups": [
+        "/acme",
+        "/acme/role-admin"
+      ]
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "email": "bob@acme.test",
+      "firstName": "Bob",
+      "lastName": "B",
+      "groups": [
+        "/acme/web/role-developer"
+      ]
+    },
+    {
+      "username": "bot-ops",
+      "enabled": true,
+      "email": "bot-ops@acme.test",
+      "firstName": "Bot",
+      "lastName": "Ops",
+      "groups": [
+        "/acme/ops/role-developer"
+      ]
+    },
+    {
+      "username": "bot-warrant",
+      "enabled": true,
+      "email": "bot-warrant@acme.test",
+      "firstName": "Bot",
+      "lastName": "Warrant",
+      "realmRoles": [],
+      "groups": []
+    },
+    {
+      "username": "carol",
+      "enabled": true,
+      "email": "carol@acme.test",
+      "firstName": "Carol",
+      "lastName": "C",
+      "groups": [
+        "/acme",
+        "/acme/hr/role-admin"
+      ]
+    },
+    {
+      "username": "dave",
+      "enabled": true,
+      "email": "dave@acme.test",
+      "firstName": "Dave",
+      "lastName": "D",
+      "groups": [
+        "/acme"
+      ]
+    }
+  ]
+}

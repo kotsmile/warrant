@@ -1,0 +1,45 @@
+users:
+  - username: alice
+    enabled: true
+    email: alice@acme.test
+    firstName: Alice
+    lastName: A
+    groups:
+      - /acme
+      - /acme/role-admin
+  - username: bob
+    enabled: true
+    email: bob@acme.test
+    firstName: Bob
+    lastName: B
+    groups:
+      - /acme/web/role-developer
+  - username: bot-ops
+    enabled: true
+    email: bot-ops@acme.test
+    firstName: Bot
+    lastName: Ops
+    groups:
+      - /acme/ops/role-developer
+  - username: bot-warrant
+    enabled: true
+    email: bot-warrant@acme.test
+    firstName: Bot
+    lastName: Warrant
+    realmRoles: []
+    groups: []
+  - username: carol
+    enabled: true
+    email: carol@acme.test
+    firstName: Carol
+    lastName: C
+    groups:
+      - /acme
+      - /acme/hr/role-admin
+  - username: dave
+    enabled: true
+    email: dave@acme.test
+    firstName: Dave
+    lastName: D
+    groups:
+      - /acme

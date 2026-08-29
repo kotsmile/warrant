@@ -1,0 +1,108 @@
+# A deployment of warrant: the backend, the SPA behind nginx, and the config.
+#
+# The chart brings no database and no secret store. Point `config.postgres` at
+# whatever Postgres you run, and put the four credentials in a Secret named by
+# `existingSecret` — however it gets there (sealed-secrets, ESO, kubectl) is
+# your cluster's business, not this chart's.
+
+backend:
+  image: ghcr.io/kotsmile/warrant
+  tag: latest
+  pullPolicy: IfNotPresent
+
+ui:
+  image: ghcr.io/kotsmile/warrant-ui
+  tag: latest
+  pullPolicy: IfNotPresent
+
+replicas: 1
+
+# The Secret the config's ${VAR} placeholders resolve from. Create it with the
+# keys the config below names:
+#
+#   kubectl create secret generic warrant \
+#     --from-literal=PG_PASSWORD=… \
+#     --from-literal=GIT_PASSWORD=… \
+#     --from-literal=OIDC_CLIENT_SECRET=… \
+#     --from-literal=SESSION_KEY="$(openssl rand -hex 32)"
+#
+# ADMIN_PASSWORD is deliberately separate (see the deployment): it is the local
+# admin door, which exists for the day Keycloak is what is broken, and it
+# belongs in a Secret of its own.
+existingSecret: warrant
+
+ingress:
+  enabled: false
+  className: nginx
+  host: warrant.example.com
+  annotations: {}
+  tls:
+    enabled: false
+    secretName: warrant-tls
+
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { memory: 512Mi }
+
+uiResources:
+  requests: { cpu: 10m, memory: 32Mi }
+  limits: { memory: 128Mi }
+
+# Rendered verbatim into the ConfigMap warrant reads. Every ${VAR} here is
+# resolved from `existingSecret` before the YAML is parsed, and an unset one
+# fails the boot rather than becoming an empty string.
+config:
+  server:
+    address: :8080
+
+  postgres:
+    addr: postgres:5432
+    name: warrant
+    user: warrant
+    password: ${PG_PASSWORD}
+    max_conn: 10
+    sslmode: require
+
+  realm:
+    # Where the realm parts live inside the managed repository.
+    dir: realm
+    root_group: /acme
+    mail_domain: acme.test
+
+  # On where argocd roles should also become lines in ArgoCD's policy.csv.
+  argocd:
+    enabled: false
+    values: argocd/values.yaml
+    projects: argocd/projects.yaml
+
+  oidc:
+    issuer: https://keycloak.example.com/realms/acme
+    client_id: warrant
+    client_secret: ${OIDC_CLIENT_SECRET}
+    redirect_url: https://warrant.example.com/auth/callback
+    session_key: ${SESSION_KEY}
+    # The local admin sign-in. Empty means off, which is why it is the one
+    # placeholder with a default — an absent Secret must close the door, not
+    # stop the service from starting.
+    admin:
+      user: admin
+      password: ${ADMIN_PASSWORD:-}
+
+  # The repository warrant pushes approvals to. The bot needs write access to
+  # the branch; on GitLab a protected branch means Maintainer, which a deploy
+  # token cannot be.
+  git:
+    host: github.com
+    project: acme/deploy
+    branch: main
+    clone_dir: /data/repo
+    author: bot-warrant
+    email: bot-warrant@acme.test
+    password: ${GIT_PASSWORD}
+    attempts: 3
+
+  verify:
+    interval: 30s
+
+  approval:
+    policy: ""

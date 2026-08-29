@@ -1,0 +1,93 @@
+# The whole thing on a laptop: console on http://localhost:8081, API on :8080.
+#
+#   docker compose up --build
+#
+# Nothing outside this file is needed — no Keycloak, no GitLab, no cloud
+# account. Authentication is off (see `oidc:` in deploy/config.yml), so the
+# session is `dev` holding the roles listed there, and every authorisation
+# decision is still made exactly as it would be in production.
+#
+# The managed repository is REAL, it is just local: `seed` turns example/ into a
+# bare git repo that warrant clones and pushes approvals to. So approving a
+# request here writes a commit — `git -C /tmp/warrant-repo log` inside the seed
+# volume shows the audit trailers — instead of silently doing nothing.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: warrant
+      POSTGRES_USER: warrant
+      POSTGRES_PASSWORD: warrant
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U warrant']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  # The managed repository, as a bare repo warrant may push to. It is seeded
+  # from example/ once; delete the `repo` volume to start over.
+  seed:
+    image: alpine/git:latest
+    volumes:
+      - repo:/repo
+      - ./example:/seed:ro
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - |
+        set -e
+        if [ -d /repo/managed.git ]; then echo "already seeded"; exit 0; fi
+        git init -q --bare /repo/managed.git
+        rm -rf /tmp/work && mkdir -p /tmp/work && cp -R /seed/. /tmp/work/
+        cd /tmp/work
+        git init -q -b main
+        git config user.email seed@acme.test
+        git config user.name seed
+        git add -A
+        git commit -qm "the access model this warrant manages"
+        git push -q /repo/managed.git main
+        # The warrant container runs unprivileged (uid 10001 — see Dockerfile),
+        # and git refuses to touch a repository owned by somebody else
+        # ("dubious ownership"), so the seed hands the repo over rather than
+        # leaving warrant to disable a safety check.
+        chown -R 10001:10001 /repo/managed.git
+        # An approval pushes to this repo while it has main checked out
+        # nowhere, so the receive hook that would refuse it never applies —
+        # a bare repo is the whole reason this is one.
+        echo "seeded"
+
+  # Schema first: `warrant migrate` applies the goose migrations and exits, so
+  # the service never starts against a database older than the binary.
+  migrate:
+    build: .
+    command: ['migrate', '--config', '/etc/warrant/config.yml']
+    volumes:
+      - ./deploy/config.yml:/etc/warrant/config.yml:ro
+    environment:
+      PG_ADDR: postgres:5432
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  warrant:
+    build: .
+    ports: ['8080:8080']
+    volumes:
+      - ./deploy/config.yml:/etc/warrant/config.yml:ro
+      - repo:/srv/git
+    environment:
+      PG_ADDR: postgres:5432
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      seed:
+        condition: service_completed_successfully
+
+  ui:
+    build: ./ui
+    ports: ['8081:80']
+    environment:
+      WARRANT_UPSTREAM: warrant:8080
+    depends_on: [warrant]
+
+volumes:
+  repo:
